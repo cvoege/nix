@@ -1,7 +1,7 @@
 { config, pkgs, ... }:
 
 let
-  isDarwin = true;
+  isDarwin = pkgs.stdenv.isDarwin;
   # successPromptChar = if isDarwin then "ᛗ" else "ᛥ";
   successPromptChar = "👌";
   errorPromptChar = "👀";
@@ -17,8 +17,8 @@ let
 
   # herdr (https://herdr.dev) isn't in nixpkgs and this config doesn't use
   # flakes, so it's not installable via the nix method on their install page
-  # (`nix run github:herdrdev/herdr/...`). Instead we grab the prebuilt macOS
-  # release binary directly, pinned by content hash like any other fetchurl.
+  # (`nix run github:herdrdev/herdr/...`). Instead we grab the prebuilt
+  # release binary for this platform directly, pinned by content hash like any other fetchurl.
   #
   # `name` must carry the version. A fetchurl store path is keyed by (name,
   # hash) and never the URL, so without the version both releases share the name
@@ -35,6 +35,16 @@ let
       name = "herdr-${herdrVersion}-macos-x86_64";
       url = "https://github.com/herdrdev/herdr/releases/download/v${herdrVersion}/herdr-macos-x86_64";
       sha256 = "1hg2p0qz3d4xlb7yjvbix31jihq8bhjrs93d0nlpmkchh4n2cl5b";
+    };
+    x86_64-linux = {
+      name = "herdr-${herdrVersion}-linux-x86_64";
+      url = "https://github.com/herdrdev/herdr/releases/download/v${herdrVersion}/herdr-linux-x86_64";
+      sha256 = "1x7cda775xin16wjs63bwc97zdnzn9z1lbpa8fr983299nhm0qcp";
+    };
+    aarch64-linux = {
+      name = "herdr-${herdrVersion}-linux-aarch64";
+      url = "https://github.com/herdrdev/herdr/releases/download/v${herdrVersion}/herdr-linux-aarch64";
+      sha256 = "03dlspiz457v5cvsp182l25pypw8mfrb8c7pmqm0sbhwirji0mpm";
     };
   };
   herdr = pkgs.runCommand "herdr-${herdrVersion}" { } ''
