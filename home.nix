@@ -24,27 +24,27 @@ let
   # hash) and never the URL, so without the version both releases share the name
   # `herdr-macos-aarch64` — and bumping herdrVersion while forgetting to update
   # sha256 silently reuses the cached OLD binary instead of failing.
-  herdrVersion = "0.8.2";
+  herdrVersion = "0.9.5";
   herdrSources = {
     aarch64-darwin = {
       name = "herdr-${herdrVersion}-macos-aarch64";
       url = "https://github.com/herdrdev/herdr/releases/download/v${herdrVersion}/herdr-macos-aarch64";
-      sha256 = "0x75d9pwjbw5a0yga9c44lqvmyh0jdam04413z4hkcyq0kaz9m55";
+      sha256 = "1qm7qdbh2afh7npli3m17174w5zlj91qjb1q45a07a0558iw4xzv";
     };
     x86_64-darwin = {
       name = "herdr-${herdrVersion}-macos-x86_64";
       url = "https://github.com/herdrdev/herdr/releases/download/v${herdrVersion}/herdr-macos-x86_64";
-      sha256 = "1hg2p0qz3d4xlb7yjvbix31jihq8bhjrs93d0nlpmkchh4n2cl5b";
+      sha256 = "0s8k3z8fmysm14yap4f3j5iw8mmdpw38nws5wbilarvzxh4akc2z";
     };
     x86_64-linux = {
       name = "herdr-${herdrVersion}-linux-x86_64";
       url = "https://github.com/herdrdev/herdr/releases/download/v${herdrVersion}/herdr-linux-x86_64";
-      sha256 = "1x7cda775xin16wjs63bwc97zdnzn9z1lbpa8fr983299nhm0qcp";
+      sha256 = "17cjb6gxh2wna8vv4bil82dz0qflfrpjcckwswc037jaifyfin8l";
     };
     aarch64-linux = {
       name = "herdr-${herdrVersion}-linux-aarch64";
       url = "https://github.com/herdrdev/herdr/releases/download/v${herdrVersion}/herdr-linux-aarch64";
-      sha256 = "03dlspiz457v5cvsp182l25pypw8mfrb8c7pmqm0sbhwirji0mpm";
+      sha256 = "0z49850w8bkcvbl6zr7l6nif9j6azyfjgvw06r95j2555mpm7mqp";
     };
   };
   herdr = pkgs.runCommand "herdr-${herdrVersion}" { } ''
