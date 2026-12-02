@@ -109,7 +109,7 @@ in
     pkgs.ncdu
     pkgs.gnupg
     pkgs.pnpm
-    pkgs.openssh
+    pkgs.opensshWithKerberos
     pkgs.postgresql
     pkgs.shellcheck
     pkgs.unzip
