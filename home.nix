@@ -331,7 +331,6 @@ in
       # bash completions
       source ~/.nix-profile/etc/profile.d/bash_completion.sh
       source ~/.nix-profile/share/bash-completion/completions/git
-      source ~/.nix-profile/share/bash-completion/completions/ssh
 
       if test -f ~/code/gcloud-cli/google-cloud-sdk/completion.bash.inc ; then
         source ~/code/gcloud-cli/google-cloud-sdk/completion.bash.inc
