@@ -514,6 +514,7 @@ in
       core = {
         # editor = "zed --wait";
         ignoreCase = false;
+        sshCommand = "${pkgs.opensshWithKerberos}/bin/ssh";
       };
     };
   };
