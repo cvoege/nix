@@ -32,6 +32,30 @@ home-manager switch
 nix-env -iA devenv -f https://github.com/NixOS/nixpkgs/tarball/nixpkgs-unstable
 ```
 
+## Seed app settings from the base files
+
+home-manager only symlinks each `settings-base.json` into place; the real
+settings files stay writable and have to be seeded by hand on a new machine.
+
+```bash
+# Claude Code: strip the commented-out hook lines so the result is valid JSON
+sed '/^[[:space:]]*\/\//d' ~/.claude/settings-base.json > ~/.claude/settings.json
+
+# pi (already plain JSON)
+install -m 644 ~/.pi/agent/settings-base.json ~/.pi/agent/settings.json
+
+# Zed (it reads comments fine, so copy it as-is)
+install -m 600 ~/.config/zed/settings-base.json ~/.config/zed/settings.json
+```
+
+If a Claude `settings.json` already exists, deep-merge instead (base wins;
+arrays such as `permissions.allow` are replaced, not combined):
+
+```bash
+f=~/.claude/settings.json
+jq -s '.[0] * .[1]' "$f" <(sed '/^[[:space:]]*\/\//d' ~/.claude/settings-base.json) > "$f.tmp" && mv "$f.tmp" "$f"
+```
+
 # Update
 
 ```bash

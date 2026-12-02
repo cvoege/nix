@@ -31,6 +31,29 @@ _noargs() {
   [ $# -eq 0 ] || die "$cmd: unexpected argument '$1'"
 }
 
+# _ct_step <label> <cmd> [<arg>...]
+# Run <cmd> with all of its output captured, printing a one-line progress update
+# to stderr instead. The captured output is shown only if <cmd> fails. stdin is
+# /dev/null so anything that would prompt fails loudly rather than hanging on a
+# prompt nobody can see. <cmd> runs with errexit off, so a function passed here
+# must return its own failures.
+_ct_step() {
+  local label="$1"; shift
+  local log start status=0
+  log="$(mktemp "${TMPDIR:-/tmp}/ct-step.XXXXXX")"
+  start=$SECONDS
+  printf '• %s… ' "$label" >&2
+  "$@" </dev/null >"$log" 2>&1 || status=$?
+  if [ "$status" -eq 0 ]; then
+    printf 'done (%ss)\n' "$((SECONDS - start))" >&2
+  else
+    printf 'failed (exit %s):\n' "$status" >&2
+    sed 's/^/    /' "$log" >&2
+  fi
+  rm -f "$log"
+  return "$status"
+}
+
 # _ct_main_root
 # First entry of `git worktree list` is the main working tree
 _ct_main_root() {
@@ -480,7 +503,7 @@ create() {
 
   # Fetch so we know whether the branch exists on origin, and so we base
   # new branches on the latest trunk.
-  git fetch origin --quiet
+  _ct_step "Fetching origin" git fetch origin --quiet || return 1
 
   # trunk is needed both for basing new branches and for `git stack parent`.
   trunk="$(git stack trunk)"
@@ -542,7 +565,8 @@ create() {
     # -B, not -b: a worktree deleted by hand (rm -rf + git worktree prune) leaves
     # its marker branch behind, and the number gets reused once the dir is gone.
     # -B resets that stale ref instead of failing the whole create.
-    git worktree add -B "ct-worktree-$n-parked" "$worktree" "$trunk" || return 1
+    _ct_step "Creating ct-worktree-$n" \
+      git worktree add -B "ct-worktree-$n-parked" "$worktree" "$trunk" || return 1
     _ct_claim "$worktree" || {
       echo "ct: '$worktree' was taken by a concurrent ct; retry" >&2
       return 1
@@ -560,6 +584,8 @@ create() {
   # go through _ct_end_claim or _ct_keep_claim, or the worktree leaks out of the
   # pool for good. The guard's traps cover the ways out we don't write.
   _ct_guard_claim "$worktree" "$trunk"
+  local leaf
+  leaf="$(_ct_get_path_leaf "$worktree")"
   if [ "$exists" -eq 1 ]; then
     if git rev-parse --verify --quiet "refs/remotes/origin/$branch" >/dev/null; then
       if git show-ref --verify --quiet "refs/heads/$branch"; then
@@ -570,26 +596,32 @@ create() {
           { _ct_end_claim; return 1; }
       fi
     fi
-    git -C "$worktree" switch --discard-changes "$branch" || { _ct_end_claim; return 1; }
+    _ct_step "Checking out $branch in $leaf" \
+      git -C "$worktree" switch --discard-changes "$branch" || { _ct_end_claim; return 1; }
   else
     # New branch, based on --base (or the latest trunk) and recorded as stacked
     # on it so `git stack` sees it. The ref check keeps the parent step from
     # failing the whole open when trunk has no local branch — git-stack only
     # accepts a local branch as a parent.
-    git -C "$worktree" switch --discard-changes -c "$branch" "$base_ref" ||
-      { _ct_end_claim; return 1; }
-    if git show-ref --verify --quiet "refs/heads/$base_ref"; then
-      git -C "$worktree" stack parent "$base_ref" || { _ct_end_claim; return 1; }
-    fi
+    _ct_step "Creating $branch from $base_ref in $leaf" \
+      _ct_switch_new_branch "$worktree" "$branch" "$base_ref" || { _ct_end_claim; return 1; }
   fi
   _ct_keep_claim
 
-  echo "Worktree created: $worktree"
   cd "$worktree"
-  echo "Running install..."
-  ct_install || { echo "Failed install in $worktree" >&2; return 1; }
-  echo "Install complete!"
-  echo "cd $worktree"
+  _ct_step "Running install" ct_install || return 1
+  echo "Worktree ready: $worktree" >&2
+}
+
+# _ct_switch_new_branch <worktree> <branch> <base_ref>
+# Check out a new <branch> off <base_ref> in <worktree> and, when <base_ref> is
+# a local branch, record it as the stack parent.
+_ct_switch_new_branch() {
+  local worktree="$1" branch="$2" base_ref="$3"
+  git -C "$worktree" switch --discard-changes -c "$branch" "$base_ref" || return 1
+  if git show-ref --verify --quiet "refs/heads/$base_ref"; then
+    git -C "$worktree" stack parent "$base_ref" || return 1
+  fi
 }
 
 # _ct_registered_paths
