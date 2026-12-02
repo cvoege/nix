@@ -60,8 +60,7 @@ _cw_retry() {
   local attempts="$1" delay="$2"; shift 2
   local i=1 status=0
   while :; do
-    if "$@"; then return 0; fi
-    status=$?
+    if "$@"; then return 0; else status=$?; fi
     if [ "$i" -ge "$attempts" ]; then
       echo "cw: '$*' failed after $attempts attempt(s)" >&2
       return "$status"
@@ -70,6 +69,77 @@ _cw_retry() {
     i=$((i + 1))
     sleep "$delay"
   done
+}
+
+# _cw_step <label> <cmd> [<arg>...]
+# Run <cmd> with all of its output captured, printing a one-line progress update
+# to stderr instead. The captured output is shown only if <cmd> fails. <cmd>
+# runs with errexit off, so a function passed here must return its own failures.
+_cw_step() {
+  local label="$1"; shift
+  local log start status=0
+  log="$(mktemp "${TMPDIR:-/tmp}/cw-step.XXXXXX")"
+  start=$SECONDS
+  printf '• %s… ' "$label" >&2
+  "$@" </dev/null >"$log" 2>&1 || status=$?
+  if [ "$status" -eq 0 ]; then
+    printf 'done (%ss)\n' "$((SECONDS - start))" >&2
+  else
+    printf 'failed (exit %s):\n' "$status" >&2
+    sed 's/^/    /' "$log" >&2
+  fi
+  rm -f "$log"
+  return "$status"
+}
+
+# _cw_quiet <cmd> [<arg>...]
+# Like _cw_step without the progress line: silent unless <cmd> fails.
+_cw_quiet() {
+  local log status=0
+  log="$(mktemp "${TMPDIR:-/tmp}/cw-step.XXXXXX")"
+  "$@" </dev/null >"$log" 2>&1 || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "cw: '$*' failed (exit $status):" >&2
+    sed 's/^/    /' "$log" >&2
+  fi
+  rm -f "$log"
+  return "$status"
+}
+
+# _cw_herdr_open_tab <worktree> <label>
+# Create a background herdr tab in <worktree> and wait until it and its root
+# pane are live. Sets _cw_tab_id and _cw_top_pane_id.
+_cw_tab_id=""
+_cw_top_pane_id=""
+_cw_herdr_open_tab() {
+  local worktree="$1" label="$2" out
+  out="$(herdr tab create --cwd "$worktree" --label "$label" --env CW_WORKTREE="$worktree" \
+    --no-focus --workspace "$HERDR_WORKSPACE_ID")" || return 1
+  echo "$out"
+  _cw_tab_id="$(echo "$out" | jq -re .result.tab.tab_id)" || return 1
+  _cw_top_pane_id="$(echo "$out" | jq -re .result.root_pane.pane_id)" || return 1
+  herdr tab get "$_cw_tab_id" | jq -re '.result.tab' || return 1
+  herdr pane get "$_cw_top_pane_id" | jq -re '.result.pane' || return 1
+}
+
+# _cw_start_agent <agent_name> <pane_id> <prompt>
+_cw_start_agent() {
+  local agent_name="$1" pane_id="$2" prompt="$3"
+  # Give a moment for the pane's shell to start
+  sleep 0.1
+  _cw_retry 5 1 herdr agent start "$agent_name" --kind "$CW_AGENT" --pane "$pane_id" || return 1
+  if [ -n "$prompt" ] ; then
+    herdr agent prompt "$agent_name" "$prompt" || return 1
+  fi
+}
+
+# _cw_add_shell_pane <pane_id>
+# Split a shell pane below <pane_id> with a reminder of how to close the tab.
+_cw_add_shell_pane() {
+  local out bottom_pane_id
+  out="$(herdr pane split "$1" --direction down --no-focus)" || return 1
+  bottom_pane_id="$(echo "$out" | jq -re .result.pane.pane_id)" || return 1
+  herdr pane run "$bottom_pane_id" 'echo "run cw close to park this worktree and close the window"'
 }
 
 _get_agent_basic_cmd() {
@@ -153,30 +223,14 @@ create() {
       tmux select-window -t "$win_id"
     fi
   elif [ "$CW_MULTIPLEXER" = "herdr" ] ; then
-    local top_pane_id tab_create_output split_output bottom_pane_id tab_id agent_name workspace_id
-    workspace_id="$HERDR_WORKSPACE_ID"
-    # Create tab
-    tab_create_output="$(herdr tab create --cwd "$worktree" --label "$window" --env CW_WORKTREE="$worktree" --no-focus --workspace "$workspace_id")"
-    tab_id="$(echo "$tab_create_output" | jq -re .result.tab.tab_id)"
-    top_pane_id="$(echo "$tab_create_output" | jq -re .result.root_pane.pane_id)"
-
+    local agent_name
     agent_name="$(_cw_agent_name "$window")"
-    # Check the tab and pane are live
-    herdr tab get "$tab_id" | jq -re '.result.tab'
-    herdr pane get "$top_pane_id" | jq -re '.result.pane'
-    # Give a second for the agent to start
-    sleep 0.1
-    _cw_retry 5 1 herdr agent start "$agent_name" --kind "$CW_AGENT" --pane "$top_pane_id" || return 1
-    if [ -n "$prompt" ] ; then
-      herdr agent prompt "$agent_name" "$prompt"
-    fi
-
-    split_output="$(herdr pane split "$top_pane_id" --direction down --no-focus)"
-    bottom_pane_id="$(echo "$split_output" | jq -re .result.pane.pane_id)"
-    herdr pane run "$bottom_pane_id" "echo "run cw close to park this worktree and close the window""
+    _cw_step "Opening herdr tab $window" _cw_herdr_open_tab "$worktree" "$window" || return 1
+    _cw_step "Starting $CW_AGENT" _cw_start_agent "$agent_name" "$_cw_top_pane_id" "$prompt" || return 1
+    _cw_quiet _cw_add_shell_pane "$_cw_top_pane_id" || return 1
 
     if [ -z "$background" ] ; then
-      herdr tab focus "$tab_id"
+      _cw_quiet herdr tab focus "$_cw_tab_id"
     fi
   else
     echo "Invalid multiplexer $CW_MULTIPLEXER" >&2
@@ -209,7 +263,7 @@ _cw_close_workspace() {
       echo "cw: no herdr tab found for worktree $worktree" >&2
       return 1
     fi
-    herdr tab close "$tab_id"
+    _cw_quiet herdr tab close "$tab_id"
   else
     echo "Invalid multiplexer $CW_MULTIPLEXER" >&2
     return 1
@@ -322,13 +376,9 @@ oneshot() {
     tmux send-keys -t "$win_id.0" \
       "$(printf 'cw __oneshot %q %q %q' "$branch" "$prompt" "$log")" Enter
   elif [ "$CW_MULTIPLEXER" = "herdr" ] ; then
-    local top_pane_id tab_create_output workspace_id
-    # Create tab
-    workspace_id="$HERDR_WORKSPACE_ID"
-    tab_create_output="$(herdr tab create --cwd "$worktree" --label "$window" --env CW_WORKTREE="$worktree" --no-focus --workspace "$workspace_id")"
-    top_pane_id="$(echo "$tab_create_output" | jq -re .result.root_pane.pane_id)"
-
-    herdr pane run "$top_pane_id" "$(printf 'cw __oneshot %q %q %q' "$branch" "$prompt" "$log")"
+    _cw_step "Opening herdr tab $window" _cw_herdr_open_tab "$worktree" "$window" || return 1
+    _cw_quiet herdr pane run "$_cw_top_pane_id" \
+      "$(printf 'cw __oneshot %q %q %q' "$branch" "$prompt" "$log")" || return 1
   else
     echo "Invalid multiplexer $CW_MULTIPLEXER" >&2
     return 1
