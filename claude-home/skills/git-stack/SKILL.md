@@ -138,6 +138,19 @@ Pushes every branch in the current stack to origin in one `git push -u`, from
 any branch in it. Use `pufl` after a `restack --no-push`/`sync --no-push` once
 the user is ready to publish. Flags such as `--dry-run` pass through to `git push`.
 
+### get / getf — pull the stack from origin
+
+```bash
+git stack get    # fetch, then fast-forward every stack branch to origin
+git stack getf   # fetch, then hard-reset every stack branch to origin
+```
+
+`get` only fast-forwards: branches ahead of origin or not on origin are left
+alone, and diverged branches are skipped and reported (non-zero exit). `getf`
+discards local commits, and uncommitted changes on the checked-out branch, so
+confirm with the user before running it. Use after someone else pushed to the
+stack's branches.
+
 ### collapse — fold branches together
 
 ```bash

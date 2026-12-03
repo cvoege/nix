@@ -46,6 +46,11 @@
 #                                   origin in one push, setting upstreams; other
 #                                   flags (e.g. --dry-run) go to `git push`
 #   git stack pufl                  same, with --force-with-lease
+#   git stack get                   fetch every branch in the current stack and
+#                                   fast-forward each to origin (diverged
+#                                   branches are skipped and reported)
+#   git stack getf                  same, but hard-reset each branch to origin,
+#                                   discarding local commits and changes
 #   git stack trunk [<branch>]      show, or set, the trunk (default: origin HEAD)
 
 set -euo pipefail
@@ -1695,6 +1700,86 @@ cmd_push() { # force(0|1) [git push flags…]
   git push -u ${opts[@]+"${opts[@]}"} origin "${branches[@]}"
 }
 
+# Pull every branch in the current stack from origin, in one fetch.
+#
+# get only fast-forwards: a branch whose remote is strictly ahead moves up to
+# it, one that is ahead of its remote is left for a push, and one that has
+# diverged is skipped and reported (merging would tangle the stack's history),
+# making the command fail once every other branch is done.
+#
+# getf resets every branch to its remote tip, discarding local commits — and,
+# on the checked-out branch, uncommitted changes.
+#
+# Branches that aren't on origin are left untouched either way.
+cmd_get() { # force(0|1)
+  local force="$1"; shift
+  local name; name=$([[ $force -eq 1 ]] && echo getf || echo get)
+  case "${1:-}" in
+    "") ;;
+    -h|--help) echo "usage: git stack $name"; return 0 ;;
+    *) die "usage: git stack $name" ;;
+  esac
+
+  local cur trunk
+  cur=$(current_branch)
+  [[ -n "$cur" ]] || die "detached HEAD; checkout a stack branch first."
+  trunk=$(stack_trunk)
+  [[ "$cur" != "$trunk" ]] || die "you're on trunk ('$trunk'); checkout a stack branch first."
+
+  local -a branches=()
+  local b
+  while IFS= read -r b; do
+    [[ -z "$b" ]] && continue
+    stack_check_err "$b"
+    branches+=("$b")
+  done < <(stack_collect "$cur" || true)
+  [[ ${#branches[@]} -gt 0 ]] || die "'$cur' is not part of a tracked stack."
+
+  # Moving a ref another worktree has checked out leaves that worktree's index
+  # on the old commit.
+  assert_branches_free "$name" "${branches[@]}"
+
+  info "fetching ${#branches[@]} branch(es) from origin…"
+  git fetch --quiet origin "${branches[@]}" 2>/dev/null \
+    || git fetch --quiet origin || die "git fetch origin failed."
+
+  local lsha rsha n
+  local -a diverged=()
+  for b in "${branches[@]}"; do
+    rsha=$(sha "refs/remotes/origin/$b") || { info "$b: not on origin; left as is"; continue; }
+    lsha=$(sha "$b")
+    if [[ "$lsha" == "$rsha" ]]; then info "$b: up to date"; continue; fi
+    if [[ $force -eq 0 ]]; then
+      if is_ancestor "$rsha" "$lsha"; then info "$b: ahead of origin/$b; left as is"; continue; fi
+      if ! is_ancestor "$lsha" "$rsha"; then
+        diverged+=("$b"); info "$b: diverged from origin/$b; skipped"; continue
+      fi
+    fi
+    n=$(ahead_count "$rsha" "$lsha")
+    if [[ "$b" == "$cur" ]]; then
+      if [[ $force -eq 1 ]]; then
+        git reset --quiet --hard "$rsha"
+      else
+        git merge --quiet --ff-only "$rsha" \
+          || die "could not fast-forward '$b' (uncommitted changes in the way?)."
+      fi
+    else
+      git update-ref "refs/heads/$b" "$rsha" "$lsha"
+    fi
+    if [[ $force -eq 1 && $n -gt 0 ]]; then
+      info "$b: reset to origin/$b (dropped $n local commit(s))"
+    elif [[ $force -eq 1 ]]; then
+      info "$b: reset to origin/$b"
+    else
+      info "$b: fast-forwarded to origin/$b"
+    fi
+  done
+
+  [[ ${#diverged[@]} -eq 0 ]] \
+    || die "diverged from origin, left as is: ${diverged[*]}
+   Run 'git stack getf' to reset them to origin (dropping their local commits)."
+}
+
 # Run `git stack sync` on every tracked stack (each tree rooted on trunk), one
 # after another. Collects all stack roots up front, then for each checks that
 # stack out and syncs it (drop merged branches, restack the rest). Stacks are
@@ -1757,7 +1842,7 @@ sub="${1:-show}"; [[ $# -gt 0 ]] && shift || true
 # stack_parent serves without building the table at all. Adding a traversing
 # subcommand without listing it here costs speed, never correctness.
 case "$sub" in
-  show|""|list-stacks|all|prs|review|list|checkout|co|collapse|restack|sync|sync-all|remove|infer|push|pufl)
+  show|""|list-stacks|all|prs|review|list|checkout|co|collapse|restack|sync|sync-all|remove|infer|push|pufl|get|getf)
     stack_load_parents ;;
 esac
 case "$sub" in
@@ -1783,6 +1868,8 @@ case "$sub" in
   sync-all)       cmd_sync_all "$@" ;;
   push)           cmd_push 0 "$@" ;;
   pufl)           cmd_push 1 "$@" ;;
+  get)            cmd_get 0 "$@" ;;
+  getf)           cmd_get 1 "$@" ;;
   trunk)          cmd_trunk "$@" ;;
   -h|--help|help) sed -n '2,/^set -euo/p' "$0" | sed 's/^# \{0,1\}//; $d' ;;
   *) die "unknown subcommand: '$sub' (try: git stack --help)" ;;
