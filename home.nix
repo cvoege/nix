@@ -129,6 +129,8 @@ in
     # Declarative CLI argument parsing for ./bin/* (see the `# @cmd` comments).
     pkgs.argc
     pkgs.uv
+    pkgs.docker-client
+    pkgs.docker-compose
     herdr
   ];
 
@@ -161,6 +163,8 @@ in
     ".config/nvim" = { source = ./nvim/config; recursive = true; };
 
     ".config/zed/settings-base.json" = { source = ./zed/settings-base.json; };
+
+    ".docker/cli-plugins/docker-compose".source = "${pkgs.docker-compose}/libexec/docker/cli-plugins/docker-compose";
 
     # # Building this configuration will create a copy of 'dotfiles/screenrc' in
     # # the Nix store. Activating the configuration will then make '~/.screenrc' a
