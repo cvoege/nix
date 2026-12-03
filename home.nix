@@ -482,6 +482,8 @@ in
         put = "!git push -u origin $(git branch-name)";
         # Pull without merging
         get = "!git pull origin $(git branch-name)";
+        # Force pull: discard local commits and changes, match the remote branch
+        getf = "!git fetch origin $(git branch-name) && git reset --hard FETCH_HEAD";
         # Pull Master without switching branches
         got =
           "!f() { git fetch origin $1:$1 ; }; f";
