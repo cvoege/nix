@@ -113,7 +113,7 @@ test_getf_leaves_unpushed_alone() {
   assert_stderr_contains "b: not on origin"
 }
 
-test_get_refuses_branch_in_other_worktree() {
+test_getf_refuses_branch_in_other_worktree() {
   make_repo
   linear_stack a b
   git push --quiet -u origin a b
