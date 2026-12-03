@@ -105,8 +105,16 @@ git checkout <original-branch>   # the branch the user started on
 ```
 
 Report which PRs were created, which already existed without changes, and any
-whose base, title, or body you had to correct. Then report the full output of
-`git stack prs`.
+whose base, title, or body you had to correct.
+
+Then, as the very last step, run:
+
+```bash
+git stack prs
+```
+
+End your final response with its raw output — verbatim, in a fenced code block,
+with nothing reformatted, summarized, or trimmed.
 
 ## Critical rules
 
@@ -118,7 +126,9 @@ whose base, title, or body you had to correct. Then report the full output of
 - **Never create duplicates.** If `gh pr view <branch>` returns a PR, reconcile
   its base, title, and body — don't open another.
 - **Don't touch trunk.** Trunk is only ever a base value, never gets its own PR.
-- **Always print the PR URLs** - Always pring the PR URLs in your final response.
+- **Always print the PR URLs** - Always print the PR URLs in your final response.
+- **Always end with `git stack prs`** - The last thing in your final response is
+  the raw, unedited output of `git stack prs`.
 
 ## Note on Linear auto-close
 

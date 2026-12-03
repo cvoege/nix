@@ -176,6 +176,16 @@ Limit to 1-3 reviewers to maintain clear ownership.
 
 End by saying, plainly, that the PR body is an unfilled skeleton and the user needs to edit it before marking the PR ready — filling in Context, QA, and any Loom link. The issue line is already set. Print the PR URL alongside it so they can click straight through.
 
+### Step 6: Show the Stack
+
+Run `git stack prs` as the very last step and end your final response with its raw output — verbatim, in a fenced code block, with nothing reformatted, summarized, or trimmed:
+
+```bash
+git stack prs
+```
+
+When this skill is run per-branch by `create-pr-stack-full`, skip this step; that skill runs `git stack prs` once at the end.
+
 ## Title Examples
 
 The body for each of these is the same skeleton, with its issue line matching the title's ID — only the title changes.
@@ -224,3 +234,4 @@ Keep the `Closes` line in the body regardless — it still links the PR to the i
 - **Mark WIP early** - Use draft PRs for early feedback
 - **Always print the PR URL** - Always print the PR URL in your final response.
 - **Always say the description needs editing** - The PR isn't done until the human fills in the skeleton
+- **Always end with `git stack prs`** - The last thing in your final response is the raw, unedited output of `git stack prs`
