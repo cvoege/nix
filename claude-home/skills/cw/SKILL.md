@@ -50,6 +50,7 @@ Always pass the prompt with `-p/--prompt`; the branch is the only positional.
 | `cw linear [-b BASE] <ticket>...` | One `quick` workspace per Linear ticket: assigns it, moves it to In Progress, completes it. Tickets may be ids (`ACT-123`), Linear branch names, or issue URLs. Branch is `$USER/<ticket-id>`. |
 | `cw review [-e EFFORT] <branch>` | Background interactive workspace on an existing branch that runs `/code-review` and prints findings. |
 | `cw review-oneshot [-e EFFORT] <branch>` | Headless review that posts findings as PR comments, then closes itself. |
+| `cw mergemonitor <branch>` | Background workspace on an existing branch that runs `/merge-monitor`: shepherds its PR through the merge queue, then closes itself. Alias: `mm`. |
 | `cw oneshot [-b BASE] -p PROMPT <branch>` | Headless agent (`claude -p`) in a background tab; output is logged, and the workspace closes itself when done. |
 | `cw closex [-f] [-r] <workspace>...` | Close the named workspaces (branch, worktree path, or `ct-worktree-N`) and their tabs. Herdr only. |
 | `cw close-all [-f] [-r]` | Close every busy `ct` workspace in the repo. Herdr only. |
