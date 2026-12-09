@@ -128,7 +128,7 @@ in
     pkgs.bun
     # Declarative CLI argument parsing for ./bin/* (see the `# @cmd` comments).
     pkgs.argc
-    pkgs.uv
+    # pkgs.uv
     pkgs.docker-client
     pkgs.docker-compose
     herdr
