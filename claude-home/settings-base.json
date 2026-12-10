@@ -22,8 +22,7 @@
     ],
     "deny": [
       "Bash(doppler)",
-      "Bash(doppler *)",
-      "Bash(*doppler*)"
+      "Bash(doppler *)"
     ]
   },
   "model": "opus[1m]",
