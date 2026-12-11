@@ -4,21 +4,7 @@
     "defaultMode": "auto",
     "allow": [
       "Bash(cw close *)",
-      "Bash(cw close)",
-      "Bash(pnpm pulumi secrets dev preview)",
-      "Bash(pnpm pulumi platform dev preview)",
-      "Bash(pnpm pulumi platform stg preview)",
-      "Bash(pnpm pulumi platform prd preview)",
-      "Bash(pnpm pulumi platform prd-uk preview)",
-      "Bash(pnpm pulumi datadog prd preview)",
-      "Bash(pnpm pulumi playground playground preview)",
-      "Bash(pnpm pulumi secrets dev preview *)",
-      "Bash(pnpm pulumi platform dev preview *)",
-      "Bash(pnpm pulumi platform stg preview *)",
-      "Bash(pnpm pulumi platform prd preview *)",
-      "Bash(pnpm pulumi platform prd-uk preview *)",
-      "Bash(pnpm pulumi datadog prd preview *)",
-      "Bash(pnpm pulumi playground playground preview *)"
+      "Bash(cw close)"
     ],
     "deny": [
       "Bash(doppler)",
