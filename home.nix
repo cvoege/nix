@@ -329,6 +329,7 @@ in
     '') + ''
       export NIX_HOME_PATH="$HOME/.config/home-manager"
       ehome() { zed "$NIX_HOME_PATH" ; }
+      hms() { git -C "$NIX_HOME_PATH" pull --ff-only origin main && home-manager switch "$@" ; }
 
       codedir() { EDITOR="zed --wait" , vidir "$@"; }
 
