@@ -12,7 +12,7 @@ way, then close the workspace.
 
 ## Loop
 
-1. **Approve** the PR if an approval is needed to meet the merge criteria.
+1. **Approve** the PR if an approval is needed to meet the merge criteria. If this is my own pull request or a pull request that requires an approval from someone else, It means I have reached out for that person to approve and I'm simply waiting. Start a monitor every 20 minutes to check if that approval threshold has been reached. When it has, continue. Make a maximum of 10 attempts.
 2. **Set it to merge when ready** (auto-merge / merge queue).
 3. **Start a monitor** that waits until the merge has fully completed and gone
    through the queue.
