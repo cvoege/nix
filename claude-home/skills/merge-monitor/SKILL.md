@@ -23,7 +23,8 @@ way, then close the workspace.
    conflicts that are obvious. If any conflict is non-obvious, **stop and tell
    the user** so they can deal with it. Otherwise force push — you are fully
    authorized to force push this branch (use `--force-with-lease`).
-5. Start a new monitor and repeat from step 1 until the PR is merged.
+5. If you encounter any other blockers, such as remaining comments on the PR that haven't been resolved, bail out and let the user deal with it.
+6. Start a new monitor and repeat from step 1 until the PR is merged.
 
 ### Renovate PRs
 
