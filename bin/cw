@@ -437,7 +437,7 @@ quick() {
   local prompt="${argc_prompt:-}"
   local -a base_args=()
   [ -n "$base" ] && base_args=(--base "$base")
-  cw create "${base_args[@]}" --prompt "$prompt. Then commit and push. Then /create-pr-stack" --background "$branch"
+  cw create "${base_args[@]}" --prompt "$prompt. Then commit and push. Then /create-pr-stack. Monitor CI on the PR to ensure everything is working, and fix issues if not. This is also the best way to run the whole test suite, as running it locally can be hard on this computer." --background "$branch"
 }
 
 # @cmd Rebase and monitor a PR and set it to merge when pipeline succeeds until it is merged.
