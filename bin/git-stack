@@ -993,7 +993,7 @@ cmd_prs() {
   done < <(stack_collect "$cur")
   pr_prefetch number,url,additions,deletions,title ${branches[@]+"${branches[@]}"}
 
-  _show_subtree_prs "$root" "$cur" ""
+  _show_subtree_prs "$root" ""
 }
 
 # Like `git stack prs`, but a flat one-branch-per-line list (bottom -> top,
@@ -1040,10 +1040,9 @@ cmd_prs_list() {
   done
 }
 
-_show_subtree_prs() { # branch currentBranch indent
-  local b="$1" cur="$2" indent="$3"
-  local marker num url add del title label
-  [[ "$b" == "$cur" ]] && marker="* " || marker=""
+_show_subtree_prs() { # branch indent
+  local b="$1" indent="$2"
+  local num url add del title label
   local pr; pr=$(pr_json "$b")
   if [[ -n "$pr" ]]; then
     # Title last so a tab inside it can't shift the fields before it.
@@ -1058,13 +1057,13 @@ _show_subtree_prs() { # branch currentBranch indent
     label="$b (no PR): (+${add:-0} / -${del:-0})"
   fi
   if [[ -z "$indent" ]]; then
-    printf '%s%s\n' "$marker" "$label"
+    printf '%s\n' "$label"
   else
-    printf '%s└─ %s%s\n' "$indent" "$marker" "$label"
+    printf '%s└─ %s\n' "$indent" "$label"
   fi
   local child
   while read -r child; do
-    [[ -n "$child" ]] && _show_subtree_prs "$child" "$cur" "   $indent"
+    [[ -n "$child" ]] && _show_subtree_prs "$child" "   $indent"
   done < <(stack_children "$b")
 }
 
