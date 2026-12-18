@@ -3,6 +3,10 @@
   "permissions": {
     "defaultMode": "auto",
     "allow": [
+      "Bash(git stack restack)",
+      "Bash(git pufl)",
+      "Bash(git stack sync)",
+      "Bash(git stack pufl)",
       "Bash(cw close *)",
       "Bash(cw close)"
     ],
